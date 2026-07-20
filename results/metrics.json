@@ -1,0 +1,80 @@
+{
+  "per_pair": {
+    "BRK-B/SPGI": {
+      "total_return": 0.10553243398891388,
+      "annual_return": 0.0678727877527332,
+      "sharpe_ratio": 0.6634908549114027,
+      "max_drawdown": -0.066046413425628,
+      "win_rate": 0.7142857142857143,
+      "num_trades": 7,
+      "avg_trade_pnl": 1659.0590309720606,
+      "total_costs": 1497.9786557253465,
+      "hedge_ratio": 0.9628337380374821
+    },
+    "AVGO/JPM": {
+      "total_return": 0.11255433224527667,
+      "annual_return": 0.07230751592884355,
+      "sharpe_ratio": 0.48617689828833677,
+      "max_drawdown": -0.14633679395635846,
+      "win_rate": 0.5,
+      "num_trades": 6,
+      "avg_trade_pnl": 2078.7815739218017,
+      "total_costs": 1217.2562190031424,
+      "hedge_ratio": 1.1684606508160469
+    },
+    "ACN/BRK-B": {
+      "total_return": -0.16356908769869294,
+      "annual_return": -0.11033407284574204,
+      "sharpe_ratio": -0.7060019061595265,
+      "max_drawdown": -0.19504143173469446,
+      "win_rate": 0.3333333333333333,
+      "num_trades": 6,
+      "avg_trade_pnl": -2532.0890641400088,
+      "total_costs": 1164.3743850292394,
+      "hedge_ratio": 0.4294535556522945
+    },
+    "HD/MA": {
+      "total_return": 0.14707012123135876,
+      "annual_return": 0.09396730434492606,
+      "sharpe_ratio": 0.9609924398458072,
+      "max_drawdown": -0.05390034768071472,
+      "win_rate": 0.8571428571428571,
+      "num_trades": 7,
+      "avg_trade_pnl": 2298.297782120652,
+      "total_costs": 1381.0723517086767,
+      "hedge_ratio": 0.5947566474886221
+    },
+    "BRK-B/PG": {
+      "total_return": 0.08686450204319818,
+      "annual_return": 0.056035326859807943,
+      "sharpe_ratio": 0.7067940268304197,
+      "max_drawdown": -0.054636027261251385,
+      "win_rate": 1.0,
+      "num_trades": 7,
+      "avg_trade_pnl": 1442.0766515827236,
+      "total_costs": 1408.08635675924,
+      "hedge_ratio": 4.241173769669186
+    }
+  },
+  "portfolio": {
+    "total_return": 0.05769046036201099,
+    "annual_return": 0.037394169103017294,
+    "sharpe_ratio": 0.6464901782042087,
+    "max_drawdown": -0.03755072731367759,
+    "num_pairs": 5
+  },
+  "walk_forward": {
+    "oos_sharpe": 0.21951546453698934,
+    "oos_total_return": 0.054342715222304175,
+    "num_windows": 14
+  },
+  "config": {
+    "formation_end": "2024-12-31",
+    "lookback": 60,
+    "entry_z": 2.0,
+    "exit_z": 0.0,
+    "stop_z": 3.5,
+    "transaction_cost": 0.001,
+    "n_pairs": 5
+  }
+}
