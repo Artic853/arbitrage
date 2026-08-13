@@ -2,3 +2,8 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 cpp/build/
+
+# web demo
+usage.db
+usage.db-wal
+usage.db-shm

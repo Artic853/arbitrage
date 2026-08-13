@@ -5,6 +5,29 @@ Pairs-trading research pipeline: cointegration-based pair selection on a
 dollar-neutral backtest with transaction costs — evaluated **strictly
 out-of-sample**.
 
+## Live demo
+
+An interactive version of this pipeline runs as a small web app: change the
+entry/exit/stop z-scores, the rolling lookback, the transaction cost or the set
+of pairs, and `analysis/signals.py` + `analysis/backtest.py` re-run server-side
+over the committed `data/prices.csv` — the new equity curve is drawn against the
+committed baseline. The out-of-sample and walk-forward numbers on the page are
+read from `results/`, not hardcoded.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Artic853/arbitrage)
+
+![Web demo](docs/demo.png)
+
+```bash
+pip install -r webapp/requirements.txt
+uvicorn webapp.server:app --host 0.0.0.0 --port 8000   # -> http://localhost:8000
+```
+
+The cointegration scan itself is not re-run per request — 1,225 Engle-Granger
+tests is too slow for a web request, and re-selecting pairs on visitor-chosen
+parameters would be a different experiment. See [DEPLOY.md](DEPLOY.md) for the
+endpoints and hosting notes.
+
 ## Methodology
 
 1. **Pair selection** — Engle-Granger cointegration test on all 1,225 pairs of

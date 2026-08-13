@@ -1,0 +1,21 @@
+# One-click Render blueprint for the arbitrage web demo.
+#   https://render.com/deploy?repo=https://github.com/Artic853/arbitrage
+#
+# Free tier: no secrets required, no paid add-ons. The instance sleeps after
+# inactivity and its disk is ephemeral, so the visitor counter restarts from
+# zero on every cold deploy. That is stated on the page rather than hidden.
+services:
+  - type: web
+    name: arbitrage-demo
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      # Render injects PORT; the app binds 0.0.0.0:$PORT.
+      - key: USAGE_DB
+        value: /data/usage.db
+      - key: LOG_LEVEL
+        value: info
