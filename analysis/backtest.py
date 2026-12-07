@@ -1,4 +1,4 @@
-"""Dollar-neutral pair-trade backtest.
+"""Fixed-gross-notional pair-trade backtest.
 
 P&L model: a +1 position is long 1 unit of stock1 and short hedge_ratio
 units of stock2, sized so gross notional at entry equals the capital
@@ -33,32 +33,44 @@ class BacktestEngine:
         h = self.hedge_ratio
         n = len(p1)
 
+        if (n == 0 or not self.prices.index.is_unique
+                or not self.prices.index.is_monotonic_increasing
+                or not np.isin(pos, [-1, 0, 1]).all()
+                or not np.isfinite([self.initial_capital, self.transaction_cost, h]).all()
+                or self.initial_capital <= 0 or self.transaction_cost < 0
+                or not np.isfinite(p1).all() or not np.isfinite(p2).all()
+                or (p1 <= 0).any() or (p2 <= 0).any()):
+            raise ValueError("Expected sorted unique dates, valid positions and positive finite prices")
+
         pnl = np.zeros(n)
         costs = np.zeros(n)
         units = 0.0
         trade_pnls = []
         open_trade_pnl = 0.0
 
-        for t in range(1, n):
-            prev_pos = pos[t - 1]
-            if prev_pos != 0:
-                day = prev_pos * units * ((p1[t] - p1[t - 1]) - h * (p2[t] - p2[t - 1]))
-                pnl[t] += day
-                open_trade_pnl += day
-
-            if pos[t] != prev_pos:
-                gross_new = 0.0
-                if pos[t] != 0:  # entering (or flipping into) a position
-                    units = self.initial_capital / (p1[t] + abs(h) * p2[t])
-                    gross_new = units * (p1[t] + abs(h) * p2[t])
-                gross_old = 0.0
-                if prev_pos != 0:  # closing the old leg
-                    gross_old = units * (p1[t] + abs(h) * p2[t])
-                    trade_pnls.append(open_trade_pnl)
+        previous = 0
+        for t in range(n):
+            # Each independent evaluation window starts and ends flat.
+            target = pos[t] if t < n - 1 else 0
+            gross_per_unit = p1[t] + abs(h) * p2[t]
+            if previous:
+                move = (p1[t] - p1[t - 1]) - h * (p2[t] - p2[t - 1])
+                pnl[t] = previous * units * move
+                open_trade_pnl += pnl[t]
+            if target != previous:
+                if previous:
+                    # Close at the old exposure before sizing a possible reversal.
+                    exit_cost = self.transaction_cost * units * gross_per_unit
+                    costs[t] += exit_cost
+                    trade_pnls.append(open_trade_pnl - exit_cost)
                     open_trade_pnl = 0.0
-                cost = self.transaction_cost * (gross_new + gross_old)
-                costs[t] = cost
-                pnl[t] -= cost
+                if target:
+                    units = self.initial_capital / gross_per_unit
+                    entry_cost = self.transaction_cost * self.initial_capital
+                    costs[t] += entry_cost
+                    open_trade_pnl = -entry_cost
+                pnl[t] -= costs[t]
+            previous = target
 
         daily = pd.Series(pnl, index=self.prices.index)
         returns = daily / self.initial_capital
@@ -69,7 +81,7 @@ class BacktestEngine:
         annual_return = float((1 + total_return) ** (1 / years) - 1) if years > 0 else 0.0
         vol = returns.std()
         sharpe = float(np.sqrt(TRADING_DAYS) * returns.mean() / vol) if vol > 0 else 0.0
-        drawdown = equity_curve / equity_curve.cummax() - 1
+        drawdown = equity_curve / equity_curve.cummax().clip(lower=self.initial_capital) - 1
         trade_pnls = np.array(trade_pnls)
 
         return {
@@ -121,6 +133,8 @@ def walk_forward(pair_prices, train_size=252, test_size=63, lookback=60,
             'num_trades': result['num_trades'],
         })
 
+    if not oos_returns:
+        raise ValueError("Insufficient history for one complete evaluation window")
     combined = pd.concat(oos_returns)
     vol = combined.std()
     summary = {

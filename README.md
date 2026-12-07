@@ -2,8 +2,7 @@
 
 Pairs-trading research pipeline: cointegration-based pair selection on a
 50-name large-cap universe, z-score mean-reversion signals, and a
-dollar-neutral backtest with transaction costs — evaluated **strictly
-out-of-sample**.
+fixed-gross-notional backtest with transaction costs. The held-out period follows the formation period.
 
 ## Methodology
 
@@ -15,42 +14,25 @@ out-of-sample**.
    on reversion through 0, stop-out at |z| > 3.5 (with a re-entry block until
    the z-score returns inside the entry band).
 4. **Backtest** — trades only the *trading period* (Jan 2025 – Jul 2026), which
-   the selection step never saw. Dollar-neutral sizing ($100k gross notional
+   the selection step never saw. Fixed gross sizing ($100k gross notional
    per pair), 10 bps transaction cost on traded notional.
 5. **Walk-forward** — separate check that re-estimates the hedge ratio on a
    rolling 252-day window and trades the next 63 days, rolled over the full
    sample.
 
-A note on why the split matters: selecting pairs on the same window you
-backtest on (a common tutorial shortcut) roughly doubles the headline Sharpe
-here. All numbers below are out-of-sample.
+## Reproduce the evaluation
 
-## Results (out-of-sample, Jan 2025 – Jul 2026)
+Run `python -m unittest discover -s tests -v` after installing dependencies. The accounting tests cover first-bar exposure, reversals, final liquidation and net win rate. Run `python run_all.py` on the bundled price snapshot to regenerate metrics and figures. The CI job evaluates the same snapshot and publishes its results as an artifact.
 
-| | Sharpe | Total return | Max drawdown | Win rate | Trades |
-|---|---|---|---|---|---|
-| **Portfolio (5 pairs, equal capital)** | **0.65** | **+5.8%** | **−3.8%** | — | 33 |
-| BRK-B / SPGI | 0.66 | +10.6% | −6.6% | 71% | 7 |
-| AVGO / JPM | 0.49 | +11.3% | −14.6% | 50% | 6 |
-| ACN / BRK-B | −0.71 | −16.4% | −19.5% | 33% | 6 |
-| HD / MA | 0.96 | +14.7% | −5.4% | 86% | 7 |
-| BRK-B / PG | 0.71 | +8.7% | −5.5% | 100% | 7 |
+**Method change.** Every window starts flat, pays for the initial position if present and closes on its final observation. Reversals close the old quantity before sizing the new one. Per-trade results include both fees. Checked-in outputs and executed notebooks from before this change are historical and should not be quoted as current measurements.
 
-Walk-forward on the top pair (hedge ratio re-fit each quarter): Sharpe 0.22
-over 14 windows. Honest takeaway: formation-period cointegration decays —
-one of the five pairs (ACN/BRK-B) broke down entirely out-of-sample, and
-diversification across pairs is what keeps the portfolio drawdown at −3.8%.
-
-![Equity curves](results/equity_curves.png)
-
-Regenerate everything with `python run_all.py` — metrics land in
-`results/metrics.json`.
+The model assumes execution at the signal close with no slippage or borrow costs. The historical universe can introduce survivorship bias, and the walk-forward pair was selected using the formation sample. Treat these outputs as a simulation for testing accounting logic.
 
 ## Quick start
 
 ```bash
 pip install -r requirements.txt
-python data/fetch.py 50       # ~4.5 years of daily closes via yfinance
+# Optional refresh replaces the bundled snapshot: python data/fetch.py 50
 python run_all.py             # selection -> signals -> backtest -> plots
 jupyter notebook notebooks/
 ```

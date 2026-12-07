@@ -44,6 +44,8 @@ def main():
     # --- Pair selection (formation only) ---
     selector = PairSelector(formation, top_n=20)
     pairs, _, pvalue_matrix = selector.find_cointegrated_pairs()
+    if pairs.empty:
+        raise ValueError("No pairs passed the formation screen. No results written.")
     pairs.to_csv(RESULTS / 'pairs.csv', index=False)
     print(f"\nCointegrated pairs found (p<0.05): {len(pairs)}")
     print(pairs.head(N_PAIRS).to_string(index=False))
@@ -80,16 +82,16 @@ def main():
     ret_df = pd.DataFrame(daily_returns)
     port_ret = ret_df.mean(axis=1)
     port_equity = CAPITAL_PER_PAIR * (1 + port_ret.cumsum())
-    port_dd = port_equity / port_equity.cummax() - 1
+    port_dd = port_equity / port_equity.cummax().clip(lower=CAPITAL_PER_PAIR) - 1
     years = len(port_ret) / 252
     port_metrics = {
         'total_return': float(port_ret.sum()),
         'annual_return': float((1 + port_ret.sum()) ** (1 / years) - 1),
-        'sharpe_ratio': float(np.sqrt(252) * port_ret.mean() / port_ret.std()),
+        'sharpe_ratio': float(np.sqrt(252) * port_ret.mean() / port_ret.std()) if port_ret.std() > 0 else 0.0,
         'max_drawdown': float(port_dd.min()),
         'num_pairs': int(ret_df.shape[1]),
     }
-    print(f"\nPortfolio ({N_PAIRS} pairs, equal capital): "
+    print(f"\nPortfolio ({len(daily_returns)} pairs, equal capital): "
           f"sharpe={port_metrics['sharpe_ratio']:.2f} "
           f"return={port_metrics['total_return']:.2%} "
           f"maxDD={port_metrics['max_drawdown']:.2%}")
